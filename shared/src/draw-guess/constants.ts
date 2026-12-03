@@ -31,6 +31,22 @@ export const BRUSH_DEFAULT = 4;
  */
 export const PALETTE = ['#FFFFFF', '#000000', '#FFECEA', '#9E9E9E', '#F44747', '#FF8C00', '#FFD700', '#6A9955', '#569CD6', '#C586C0'] as const;
 /**
+ * 色階（Epic 22，plan/palette-shades.md 決策 2）：點預設色塊時展開的同色系 5 色，索引與 PALETTE 對齊、每組由淺到深且含該組基本色。
+ * 資料常數（同 PALETTE，不是主題 token）；中文色名 PALETTE_SHADE_NAMES 在客戶端 features/canvas/brush.ts。兩款遊戲逐字相同
+ */
+export const PALETTE_SHADES: readonly (readonly [string, string, string, string, string])[] = [
+  ['#FFFFFF', '#F5F5F5', '#FFF8E1', '#FFECB3', '#E0E0E0'],
+  ['#424242', '#263238', '#3E2723', '#212121', '#000000'],
+  ['#FFECEA', '#FFDBAC', '#F1C27D', '#C68642', '#8D5524'],
+  ['#CFD8DC', '#BDBDBD', '#9E9E9E', '#757575', '#607D8B'],
+  ['#FFC1CC', '#F44747', '#E91E63', '#C62828', '#7F1D1D'],
+  ['#FFD8A8', '#FFB347', '#FF8C00', '#E65100', '#8B4513'],
+  ['#FFF9C4', '#FFEB3B', '#FFD700', '#FBC02D', '#B8860B'],
+  ['#C8E6C9', '#8BC34A', '#6A9955', '#2E7D32', '#1B5E20'],
+  ['#BBDEFB', '#4FC3F7', '#569CD6', '#1565C0', '#0D2B6B'],
+  ['#E1BEE7', '#C586C0', '#9C27B0', '#6A1B9A', '#4A148C'],
+];
+/**
  * 畫布底色：所有偽裝主題與所有玩家一致（畫布內容是共享狀態，底色不同會讓同一筆畫在別人螢幕上看不見）。
  * CSS 由此常數注入，不是主題 token（2026-09-25 Rex：先暫統一黑底、預設白筆）
  */

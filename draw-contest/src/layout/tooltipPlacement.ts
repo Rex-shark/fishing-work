@@ -5,6 +5,9 @@
 
 export type TooltipPlacement = 'bottom' | 'top' | 'right'
 
+/** bottom／top 時的水平對齊：center＝置中於錨點（工具提示、顏色面板）、start＝與錨點左緣對齊（Epic 22 色階列） */
+export type FloatingAlign = 'center' | 'start'
+
 export const TOOLTIP_ATTR = 'data-tooltip'
 export const TOOLTIP_PLACEMENT_ATTR = 'data-tooltip-placement'
 
@@ -46,9 +49,16 @@ function clampAxis(start: number, size: number, viewport: number): number {
  * 計算浮層左上角（fixed 座標）。
  * - bottom／top：水平置中於錨點，放不下時翻到另一側（狀態列在最底，會自動改到上方）
  * - right：垂直置中於錨點右側（活動列），右側放不下時退回 bottom
- * 兩側都放不下時維持原偏好側；水平與垂直都 clamp 在視窗內
+ * 兩側都放不下時維持原偏好側；水平與垂直都 clamp 在視窗內。
+ * align＝start（bottom／top）時改與錨點左緣對齊，超出視窗右緣時向左收（Epic 22 色階列，DESIGN §6）
  */
-export function placeFloating(anchor: Rect, size: Size, viewport: Size, placement: TooltipPlacement): { left: number; top: number; placement: TooltipPlacement } {
+export function placeFloating(
+  anchor: Rect,
+  size: Size,
+  viewport: Size,
+  placement: TooltipPlacement,
+  align: FloatingAlign = 'center',
+): { left: number; top: number; placement: TooltipPlacement } {
   if (placement === 'right') {
     const left = anchor.left + anchor.width + GAP
     if (left + size.width <= viewport.width - MARGIN) {
@@ -64,6 +74,7 @@ export function placeFloating(anchor: Rect, size: Size, viewport: Size, placemen
   let side: 'bottom' | 'top' = placement
   if (side === 'bottom' && !fitsBelow && fitsAbove) side = 'top'
   else if (side === 'top' && !fitsAbove && fitsBelow) side = 'bottom'
-  const left = clampAxis(anchor.left + anchor.width / 2 - size.width / 2, size.width, viewport.width)
+  const start = align === 'start' ? anchor.left : anchor.left + anchor.width / 2 - size.width / 2
+  const left = clampAxis(start, size.width, viewport.width)
   return { left, top: side === 'bottom' ? below : above, placement: side }
 }

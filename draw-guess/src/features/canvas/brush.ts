@@ -1,7 +1,7 @@
 // 畫具純函式（spec/architecture.md §6「粗細」「顏色」、DESIGN.md §6「滑桿」「色相條」「顏色面板」）：
 // 色相 → #RRGGBB、HSV ↔ #RRGGBB（Epic 11 顏色面板）、滑桿與飽和度／明度方塊的指標位置／鍵盤 → 數值、
 // 送出前的粗細與色碼正規化。不依賴 React，方便 Vitest 測試。
-import { BRUSH_DEFAULT, BRUSH_MAX, BRUSH_MIN, COLOR_PATTERN, PALETTE, type DrawOp } from '@fishing-work/shared'
+import { BRUSH_DEFAULT, BRUSH_MAX, BRUSH_MIN, COLOR_PATTERN, PALETTE, PALETTE_SHADES, type DrawOp } from '@fishing-work/shared'
 
 /** 色相條範圍（度）。360° 與 0° 同色，因此上限取 359 */
 export const HUE_MIN = 0
@@ -13,6 +13,24 @@ export const HUE_KEYS: SliderKeyConfig = { min: HUE_MIN, max: HUE_MAX, step: 5, 
 
 /** 預設色塊的中文色名（與 PALETTE 索引對應），用於 aria-label 與工具提示 */
 export const PALETTE_NAMES = ['白', '黑', '膚色', '灰', '紅', '橘', '黃', '綠', '藍', '紫'] as const
+
+/**
+ * 色階的中文色名（Epic 22，plan/palette-shades.md 決策 2）：形狀與 PALETTE_SHADES 相同（10 組 × 5，淺 → 深）。
+ * 基本色那格沿用 PALETTE_NAMES（膚色組的基本色叫「膚色」、其右一格叫「暖膚」）；組名＝PALETTE_NAMES。
+ * 色名是畫面文字，所以放客戶端、不進 shared
+ */
+export const PALETTE_SHADE_NAMES: readonly (readonly [string, string, string, string, string])[] = [
+  ['白', '雪白', '米白', '奶油', '淡灰'],
+  ['深灰', '藍黑', '深咖啡', '墨黑', '黑'],
+  ['膚色', '暖膚', '小麥', '古銅', '深褐'],
+  ['淺藍灰', '淺灰', '灰', '中灰', '藍灰'],
+  ['粉紅', '紅', '洋紅', '深紅', '暗紅'],
+  ['淺橘', '杏橘', '橘', '深橘', '咖啡'],
+  ['淡黃', '檸檬黃', '黃', '芥黃', '暗金'],
+  ['淡綠', '草綠', '綠', '深綠', '墨綠'],
+  ['淡藍', '天藍', '藍', '深藍', '海軍藍'],
+  ['淡紫', '紫', '紫羅蘭', '深紫', '暗紫'],
+]
 
 /**
  * 色相條背景：0..360° 每 60° 一個色標的彩虹漸層。
@@ -261,4 +279,22 @@ export function backgroundOp(color: string): Extract<DrawOp, { type: 'background
 export function swatchLabel(color: string, index: number): string {
   const name = PALETTE_NAMES[index]
   return name === undefined ? `顏色 ${color}` : `顏色 ${color}（${name}）`
+}
+
+/** 色碼屬於哪一組色階（PALETTE_SHADES 的索引）；不屬於任何一組回 -1（大小寫不拘）。色塊的選取狀態依此判斷（決策 4） */
+export function shadeGroupOf(color: string): number {
+  const c = color.toUpperCase()
+  return PALETTE_SHADES.findIndex((group) => group.includes(c))
+}
+
+/** 色階格的工具提示與 aria-label：「顏色 <色碼>（<色名>）」，格式同 swatchLabel（決策 5） */
+export function shadeLabel(group: number, index: number): string {
+  const color = PALETTE_SHADES[group]?.[index] ?? PALETTE[0]
+  const name = PALETTE_SHADE_NAMES[group]?.[index]
+  return name === undefined ? `顏色 ${color}` : `顏色 ${color}（${name}）`
+}
+
+/** 色階列（radiogroup）的 aria-label：「{組名}色階」，組名＝PALETTE_NAMES（決策 5） */
+export function shadeRowLabel(group: number): string {
+  return `${PALETTE_NAMES[group] ?? ''}色階`
 }

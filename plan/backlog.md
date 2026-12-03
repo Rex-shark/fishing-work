@@ -18,6 +18,7 @@
 
 | 狀態 | Epic | 起訖 | 詳細 |
 |------|------|------|------|
+| ✅ | Epic 22：色塊色階 | 2026-12-03 ~ 2026-12-03 | [palette-shades.md](palette-shades.md)：兩款畫畫遊戲點預設色塊＝選基本色並展開同色系 5 個深淺（快速可選色 10 → 50）；新常數 `PALETTE_SHADES`；顏色面板保留；契約與 server 不動。水手長實作、acceptance-reviewer 驗收通過（四殼層＋繪圖比賽實測、50 色逐一比對）、Rex 目視通過 |
 | ✅ | Epic 21：code review 修正（第一批） | 2026-11-10 ~ 2026-11-11 | [hardening.md](hardening.md)：全專案 code review（[code-review-2026-11.md](code-review-2026-11.md)，24 項）先修高 6 項＋中 2 項：不可見字元繞過洩題與暱稱、筆畫 id 無上限可打掛 server、洩題探測不限速、壞圖拖累整回合評分、重連途中斷線丟憑證、自動交卷不重試、歌手 0 筆快取、PORT 空字串。水手長實作、acceptance-reviewer 自寫腳本重現確認 7 項已修；自動交卷改為到時預先匯出，仍受重連退避限制（第二批 #26）；第二批 18 項未排 |
 | ✅ | Epic 20：繪圖比賽「像不像比賽」模式 | 2026-10-26 ~ 2026-10-26 | [contest-mimic.md](contest-mimic.md)：出題附參考圖（選填，客戶端縮成 JPEG）即為像不像比賽；Clef 同時看參考圖與作品打相似度（0.9）＋完成度（0.1）；作畫中浮動參考圖面板、揭曉第一格參考圖、評語看兩張、歷史存參考圖；契約加 `mode`／`contest:reference`。水手長實作、acceptance-reviewer 驗收通過（協定 9 檔＋新寫 mimic-extra、真 Clef 臨摹 84／亂畫 9）、375px 版面補修、Rex 實測通過；事務長技能預改完成 |
 | ✅ | Epic 19：猜歌「動漫熱門」來源 | 2026-10-20 ~ 2026-10-21 | [song-guess-anime.md](song-guess-anime.md)：第四個題庫來源，無選項；anime／アニメ／動漫 三關鍵字搜 iTunes 聯集、排除原聲帶／翻唱、依 Apple 排序前 60 首抽 5；`SongSource` 加 `'anime-hot'`。水手長實作、acceptance-reviewer 驗收通過（含真 Apple 一局名次重算、排除規則 29 案例、新協定測試 anime-extra）、Rex 實測通過；排除關鍵字補 acoustic／orchestral／karaoke |

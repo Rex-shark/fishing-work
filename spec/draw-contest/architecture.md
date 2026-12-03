@@ -229,6 +229,7 @@ export interface ServerToClientEvents {
 | `SCORE_MAX` | 100 | 單回合滿分 |
 | `BRUSH_MIN`／`BRUSH_MAX`／`BRUSH_DEFAULT` | 1／64／4 | 同我畫你猜 |
 | `PALETTE`／`COLOR_PATTERN` | 同我畫你猜 | 色塊與色碼格式 |
+| `PALETTE_SHADES` | 同我畫你猜（逐字） | Epic 22 色塊色階：點色塊展開同色系 5 色（規則見平台 spec §6） |
 
 暱稱與文字的純函式**複製**到 `shared/src/draw-contest/`（不從 draw-guess 匯入，兩遊戲獨立演進）：`nickname.ts` 放 `validateNickname`、`nicknameKey`；`text.ts` 放 `countChars`、`hasControlChars`、`validateTopic`、`validateChatText` 與 `TOPIC_INVALID_MESSAGE`（文案與 draw-guess 的 `server/topic.ts` 相同，但本遊戲放 shared 讓前端可共用）。`validateTopic` 所需的「去空白後非空」正規化寫成 `text.ts` 的私有函式，**不複製** `answer.ts`（本遊戲不判答案）。server 的 `chat.ts` 只放錯誤文案與節流，import `validateChatText`。
 
@@ -376,6 +377,7 @@ export interface Judge {
 
 | 日期 | 內容 |
 |------|------|
+| 2026-12-03 | **Epic 22 色塊色階**：常數 `PALETTE_SHADES`（同我畫你猜）；工具列點色塊展開色階列；契約不變 | Rex 2026-12-03（`plan/palette-shades.md`） |
 | 2026-11-10 | **Epic 21 強化**：常數 `JOIN_MIN_INTERVAL_MS`；§5 重複 join 改為節流且不重送二進位；新增 §5.5（PNG 結構檢查與 JPEG 結尾、評分器／評語器錯誤分類、自動交卷重試）；契約不變 | 全專案 code review（2026-11-10）#3、#5、#6（`plan/hardening.md`） |
 | 2026-10-26 | **Epic 20 像不像比賽**：§4 `ContestMode`、`RoundPublic.mode`／`lastMode`、`ReferenceImage`、`contest:reference`、`round:setTopic` payload 加選填 `reference`、`REFERENCE_INVALID`、常數 `MAX_REFERENCE_BYTES`；§5 drawing／ended、§5.1b 參考圖驗證與 join 補送、§5.4 文案；§6 `JudgeInput.reference`、mimic 版 systemone（similarity＋effort，0.9／0.1）、random 種子；§6.1 mimic 評語雙圖文案；§7 `features/reference/` | Rex 2026-10-26 選做「像不像比賽」、評分用 Clef、形式為繪圖比賽的出題模式（`plan/contest-mimic.md`）；海圖真 Clef 雙圖探測可行 |
 | 2026-10-21 | §6.1 評語提示詞：字數規則 40 → **60 字內**、`num_predict` 80 → **120**、user 文案加入**參賽者暱稱**（批評版與稱讚版都加，不另加指示） | Rex 2026-10-21：「改 60 個字」「token 跟著改高」「傳使用者的名稱給模型，不需要多打什麼 prompt，嘗試看看模型會不會利用名稱」（plan/contest-commentary.md Phase 7） |

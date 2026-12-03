@@ -1,6 +1,6 @@
 // 作畫工具列（殼層的 toolbar 插槽；複製自我畫你猜：元件規格依 DESIGN.md §6「圖示按鈕」「滑桿」「顏色面板」「工具提示」，
 // 擺放位置依 spec/draw-contest/design.md §2 drawing 階段的「繪圖」分頁）。
-// 目前顏色鈕（開顏色面板）、10 個 16px 預設色塊（PALETTE）、粗細滑桿（1–64）、背景色／橡皮擦／復原／清空。
+// 目前顏色鈕（開顏色面板）、10 個 16px 預設色塊（PALETTE；點色塊另展開色階列 ShadeRow，Epic 22）、粗細滑桿（1–64）、背景色／橡皮擦／復原／清空。
 // 「完成」（＝交卷）是另一個插槽 FinishButton：殼層把它固定在工具列外的右端（窄版工具列捲動或收合時仍看得到；design §4）。
 // 只在「自己是參賽者、phase = drawing、尚未交卷」時渲染。所有操作只改自己的本機畫布（不送出）。
 // 選色（色塊或顏色面板）即切回畫筆；橡皮擦再按一次也切回畫筆。
@@ -9,7 +9,7 @@
 // 「完成」先開確認框（features/round/SubmitConfirmDialog），確認才交卷；自動交卷不經確認框。
 // 按下狀態（bg-active）的字色與選中色塊外框用 --fg-on-active（目前唯一的殼層是淺色底，為深色字；token 預設值為白），不借用狀態列的 --fg-statusbar。
 // 色塊、目前色的顏色是遊戲資料（畫筆色），以 style 帶入，不是樣式 token（DESIGN §10 只約束介面色）。
-import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { PALETTE } from '@fishing-work/shared/draw-contest'
 import { EllipsisIcon, EraserIcon, FillIcon, TrashIcon, UndoIcon } from '../../layout/icons'
@@ -18,9 +18,11 @@ import { useMediaQuery } from '../../layout/useElementSize'
 import { useTermsView, useToolbarView } from '../../shells/views'
 import { selectCanDraw, useGameStore } from '../../store/game'
 import { clearSubmitError, openSubmitConfirm, useSubmitConfirmStore } from '../round/submitConfirm'
-import { backgroundLabel, backgroundOp, colorButtonLabel, hexToHsv, swatchLabel } from './brush'
+import { backgroundLabel, backgroundOp, colorButtonLabel, pickedBrush, shadeGroupOf, swatchLabel } from './brush'
 import { ColorPanel } from './ColorPanel'
 import type { DrawOp } from './ops'
+import { ShadeRow } from './ShadeRow'
+import { swatchKeyAction, toggleShadeRow, type ShadeOpen } from './shadeNav'
 import { SizeSlider } from './Slider'
 import { fullToolbarQuery } from './toolbarLayout'
 import { useFloatingPanel } from './useFloatingPanel'
@@ -164,37 +166,115 @@ function CurrentColor() {
   )
 }
 
-/** 10 個預設色塊（spec/draw-contest/architecture.md §4 常數 PALETTE）：選色即切回畫筆 */
+/**
+ * 10 個預設色塊（spec/draw-contest/architecture.md §4 常數 PALETTE）：選色即切回畫筆。
+ * Epic 22 色塊色階（plan/palette-shades.md 決策 1、4、5）：點色塊＝立即選該組基本色，同時在色塊正下方展開色階列（ShadeRow）；
+ * 再點同一色塊、Esc、色階列外 pointerdown 關閉。目前筆色屬於某組任一色階時，該組色塊為選取狀態（只在畫筆模式下算）；
+ * 色階列內的標示只看筆色是否相同（橡皮擦中也標示，決策 9、10）；色塊填色永遠是基本色
+ */
 function Swatches() {
   const tool = useGameStore((s) => s.brush.tool)
   const current = useGameStore((s) => s.brush.color)
   const setBrush = useGameStore((s) => s.setBrush)
-  // 反推 HSV 寫回（灰階保留原色相；決策 3），顏色面板的把手才會在對應位置
+  const [open, setOpen] = useState<ShadeOpen | null>(null)
+  const close = useCallback(() => setOpen(null), [])
+  // 展開中那組的色塊（色階列的定位錨點、關閉後焦點回這裡）；在事件處理裡設定
+  const anchorRef = useRef<HTMLButtonElement | null>(null)
+  const checkedGroup = tool === 'pen' ? shadeGroupOf(current) : -1
+  // 反推 HSV 寫回（灰階保留原色相；決策 6），顏色面板的把手才會在對應位置
   function pick(color: string) {
-    setBrush({ color, ...hexToHsv(color, useGameStore.getState().brush.hue), tool: 'pen' })
+    setBrush(pickedBrush(color, useGameStore.getState().brush.hue))
+  }
+  function pickShade(color: string) {
+    pick(color)
+    setOpen(null)
+    anchorRef.current?.focus({ preventScroll: true })
   }
   return (
     <div role="radiogroup" aria-label="預設顏色" className="flex items-center gap-[4px] px-1">
-      {PALETTE.map((color, i) => {
-        const selected = tool === 'pen' && current === color
-        const label = swatchLabel(color, i)
-        return (
-          <button
-            key={color}
-            type="button"
-            role="radio"
-            aria-checked={selected}
-            aria-label={label}
-            {...tip(label)}
-            onClick={() => pick(color)}
-            className={`h-4 w-4 shrink-0 cursor-pointer rounded-[2px] border border-border transition-[outline-color] duration-100 hover:outline-1 hover:outline-offset-1 hover:outline-fg-muted focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-border-focus ${
-              selected ? 'outline-1 outline-offset-1 outline-fg-on-active hover:outline-fg-on-active' : ''
-            }`}
-            style={{ backgroundColor: color }}
-          />
-        )
-      })}
+      {PALETTE.map((color, i) => (
+        <SwatchButton
+          key={color}
+          color={color}
+          label={swatchLabel(color, i)}
+          checked={checkedGroup === i}
+          expanded={open?.group === i}
+          showTip={open === null}
+          onClick={(e) => {
+            anchorRef.current = e.currentTarget
+            pick(color)
+            setOpen((prev) => toggleShadeRow(prev, i))
+          }}
+          onKeyDown={(e) => {
+            const action = swatchKeyAction(open, i, e.key)
+            if (action === undefined) return
+            // 擋掉 Enter／Space 的原生 click（否則 click 會再切換一次而收起）；Esc 擋掉後 document 層備援不重複處理
+            e.preventDefault()
+            anchorRef.current = e.currentTarget
+            if (action.pick) pick(color)
+            setOpen(action.open)
+          }}
+        />
+      ))}
+      {open !== null && (
+        <ShadeRow
+          key={open.group}
+          request={open}
+          current={current}
+          anchorRef={anchorRef}
+          close={close}
+          onPick={pickShade}
+        />
+      )}
     </div>
+  )
+}
+
+/**
+ * 預設色塊（無 hook，供靜態渲染測試）：16px、1px --border；選取時 1px --fg-on-active 外框。
+ * role="radio" 與 aria-label「顏色 #RRGGBB（色名）」不得改（事務長 draw-helper.js 以此點色塊選色）；
+ * Epic 22 加 aria-haspopup、aria-expanded 與右下角 4px 小三角（--fg-muted，表示可展開）；
+ * 色階列展開期間不帶工具提示（決策 10；移除 data-tooltip 時 TooltipLayer 的 MutationObserver 會把顯示中的提示收起）
+ */
+export function SwatchButton({
+  color,
+  label,
+  checked,
+  expanded,
+  showTip,
+  onClick,
+  onKeyDown,
+}: {
+  color: string
+  label: string
+  checked: boolean
+  expanded: boolean
+  /** 是否帶工具提示：色階列展開期間所有色塊都不帶（提示在色塊正下方會蓋住色階列；決策 10），關閉後恢復 */
+  showTip: boolean
+  onClick: (e: MouseEvent<HTMLButtonElement>) => void
+  onKeyDown?: (e: KeyboardEvent<HTMLButtonElement>) => void
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={checked}
+      aria-label={label}
+      aria-haspopup="true"
+      aria-expanded={expanded}
+      {...(showTip ? tip(label) : {})}
+      onClick={onClick}
+      onKeyDown={onKeyDown}
+      className={`relative h-4 w-4 shrink-0 cursor-pointer rounded-[2px] border border-border transition-[outline-color] duration-100 hover:outline-1 hover:outline-offset-1 hover:outline-fg-muted focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-border-focus ${
+        checked ? 'outline-1 outline-offset-1 outline-fg-on-active hover:outline-fg-on-active' : ''
+      }`}
+      style={{ backgroundColor: color }}
+    >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute right-0 bottom-0 h-0 w-0 border-b-[4px] border-l-[4px] border-b-fg-muted border-l-transparent"
+      />
+    </button>
   )
 }
 

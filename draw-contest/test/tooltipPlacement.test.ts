@@ -54,4 +54,15 @@ describe('placeFloating：浮層定位', () => {
     const p = placeFloating({ left: 1230, top: 100, width: 48, height: 48 }, size, viewport, 'right')
     expect(p.placement).toBe('bottom')
   })
+
+  it('align＝start（Epic 22 色階列）：錨點正下方、與左緣對齊；超出視窗右緣向左收', () => {
+    expect(placeFloating({ left: 500, top: 6, width: 16, height: 16 }, size, viewport, 'bottom', 'start')).toEqual({
+      left: 500,
+      top: 26,
+      placement: 'bottom',
+    })
+    expect(placeFloating({ left: 1250, top: 6, width: 16, height: 16 }, size, viewport, 'bottom', 'start').left).toBe(1280 - 4 - 60)
+    // 預設仍是置中
+    expect(placeFloating({ left: 500, top: 6, width: 16, height: 16 }, size, viewport, 'bottom').left).toBe(478)
+  })
 })

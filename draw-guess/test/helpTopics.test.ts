@@ -59,6 +59,10 @@ describe('主題資料（決策 5）', () => {
     expect(p.join('')).not.toContain('色相條')
   })
 
+  it('「畫師工具與放棄」提到色塊色階（Epic 22，plan/palette-shades.md Phase 1）', () => {
+    expect(findHelpTopic('tools')?.paragraphs[1]).toBe('點色塊會展開同色系的深淺色。')
+  })
+
   it('對話框文字：清單標題「說明」、第二步「返回」「關閉」（DESIGN §16）', () => {
     expect([HELP_LIST_TITLE, HELP_BACK_LABEL, HELP_CLOSE_LABEL]).toEqual(['說明', '返回', '關閉'])
   })

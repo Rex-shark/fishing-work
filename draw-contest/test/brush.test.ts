@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { BRUSH_DEFAULT, BRUSH_MAX, BRUSH_MIN, COLOR_PATTERN, PALETTE } from '@fishing-work/shared/draw-contest'
+import { BRUSH_DEFAULT, BRUSH_MAX, BRUSH_MIN, COLOR_PATTERN, PALETTE, PALETTE_SHADES } from '@fishing-work/shared/draw-contest'
 import {
   HUE_GRADIENT,
   HUE_KEYS,
   HUE_MAX,
   PALETTE_NAMES,
+  PALETTE_SHADE_NAMES,
   PREVIEW_MAX_PX,
   PREVIEW_MIN_PX,
   SIZE_KEYS,
@@ -17,7 +18,11 @@ import {
   hueToHex,
   normalizeBrushSize,
   normalizeColor,
+  pickedBrush,
   previewDiameter,
+  shadeRowLabel,
+  shadeGroupOf,
+  shadeLabel,
   sliderKeyValue,
   svFromPointer,
   svKeyValue,
@@ -395,3 +400,91 @@ describe('顏色面板文字（DESIGN §6 工具提示例子）', () => {
     expect(colorButtonLabel(PALETTE[0])).toBe('選擇顏色（目前 #FFFFFF）')
   })
 })
+
+// plan 的表以 node:fs 讀原始文字（app 的 tsconfig 不含 Node 型別，動態 import 後自行標型別；同 shellBoundary.test.ts）
+const fs = (await import('node:fs' as string)) as { readFileSync(path: URL, encoding: 'utf8'): string }
+
+// Epic 22 色塊色階（plan/palette-shades.md 決策 2）：色名與 shared 的 PALETTE_SHADES 同形狀、基本色名＝PALETTE_NAMES、與 plan 的表逐字相同
+describe('PALETTE_SHADE_NAMES：色階色名（Epic 22）', () => {
+  // plan 決策 2 的表（唯一來源）：| 組 | `#RRGGBB` 色名、…（粗體＝基本色） |
+  const planRows = fs
+    .readFileSync(new URL('../../plan/palette-shades.md', import.meta.url), 'utf8')
+    .split('\n')
+    .filter((line) => /^\s*\| [^|]+ \| .*`#[0-9A-F]{6}`/.test(line))
+    .map((line) => {
+      const [, group = '', cells = ''] = line.split('|').map((c) => c.trim())
+      const shades = cells.split('、').map((c) => {
+        const m = /`(#[0-9A-F]{6})` ([^*]+)/.exec(c)
+        return { color: m?.[1] ?? '', name: (m?.[2] ?? '').trim(), base: c.includes('**') }
+      })
+      return { group, shades }
+    })
+
+  it('與 PALETTE_SHADES 同形狀：10 組 × 5 色，名稱非空且不重複', () => {
+    expect(PALETTE_SHADE_NAMES).toHaveLength(PALETTE.length)
+    expect(PALETTE_SHADES).toHaveLength(PALETTE.length)
+    for (const names of PALETTE_SHADE_NAMES) {
+      expect(names).toHaveLength(5)
+      for (const n of names) expect(n.trim()).not.toBe('')
+    }
+    expect(new Set(PALETTE_SHADE_NAMES.flat()).size).toBe(50)
+  })
+
+  it('每組含基本色，基本色那格的名稱＝PALETTE_NAMES（膚色組基本色叫「膚色」、右一格叫「暖膚」）', () => {
+    PALETTE.forEach((base, g) => {
+      const i = PALETTE_SHADES[g]?.indexOf(base) ?? -1
+      expect(i, base).toBeGreaterThanOrEqual(0)
+      expect(PALETTE_SHADE_NAMES[g]?.[i]).toBe(PALETTE_NAMES[g])
+    })
+    expect(PALETTE_SHADE_NAMES[2]?.slice(0, 2)).toEqual(['膚色', '暖膚'])
+  })
+
+  it('50 色皆符合 COLOR_PATTERN（大寫）且不重複', () => {
+    const all = PALETTE_SHADES.flat()
+    for (const c of all) {
+      expect(c).toMatch(COLOR_PATTERN)
+      expect(c).toBe(c.toUpperCase())
+    }
+    expect(new Set(all).size).toBe(50)
+  })
+
+  it('色碼、色名、基本色位置、組名與 plan 決策 2 的表逐字相同', () => {
+    expect(planRows).toHaveLength(PALETTE.length)
+    planRows.forEach((row, g) => {
+      expect(row.group).toBe(PALETTE_NAMES[g])
+      expect(row.shades.map((s) => s.color)).toEqual([...(PALETTE_SHADES[g] ?? [])])
+      expect(row.shades.map((s) => s.name)).toEqual([...(PALETTE_SHADE_NAMES[g] ?? [])])
+      expect(row.shades.filter((s) => s.base).map((s) => s.color)).toEqual([PALETTE[g]])
+    })
+  })
+
+  it('shadeLabel／shadeRowLabel：「顏色 #RRGGBB（色名）」、「{組名}色階」', () => {
+    expect(shadeLabel(4, 3)).toBe('顏色 #C62828（深紅）')
+    expect(shadeLabel(2, 0)).toBe('顏色 #FFECEA（膚色）')
+    // 基本色那格與色塊的標籤相同（決策 8：DOM 會有兩個同標籤的 radio）
+    PALETTE.forEach((base, g) => expect(shadeLabel(g, PALETTE_SHADES[g]?.indexOf(base) ?? -1)).toBe(swatchLabel(base, g)))
+    expect(shadeLabel(99, 0)).toBe('')
+    expect(shadeRowLabel(4)).toBe('紅色階')
+    expect(shadeRowLabel(2)).toBe('膚色色階')
+  })
+
+  it('shadeGroupOf：任一色階 → 組別（大小寫皆可）；不在任何一組 → -1', () => {
+    expect(shadeGroupOf('#C62828')).toBe(4)
+    expect(shadeGroupOf('#c62828')).toBe(4)
+    expect(shadeGroupOf('#F44747')).toBe(4)
+    expect(shadeGroupOf('#000000')).toBe(1)
+    expect(shadeGroupOf('#123456')).toBe(-1)
+    PALETTE_SHADES.forEach((shades, g) => shades.forEach((c) => expect(shadeGroupOf(c)).toBe(g)))
+  })
+
+  it('pickedBrush：切回畫筆、HSV 反推後轉回逐字等於原色（50 色）；灰階保留原色相', () => {
+    for (const c of PALETTE_SHADES.flat()) {
+      const b = pickedBrush(c, 200)
+      expect(b.tool).toBe('pen')
+      expect(b.color).toBe(c)
+      expect(hsvToHex(b.hue, b.sat, b.val)).toBe(c)
+    }
+    expect(pickedBrush('#E0E0E0', 123).hue).toBe(123)
+  })
+})
+

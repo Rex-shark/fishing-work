@@ -1,7 +1,7 @@
 // 畫具純函式（spec/architecture.md §6「粗細」「顏色」、DESIGN.md §6「滑桿」「色相條」「顏色面板」）：
 // 色相 → #RRGGBB、HSV ↔ #RRGGBB（Epic 11 顏色面板）、滑桿與飽和度／明度方塊的指標位置／鍵盤 → 數值、
-// 送出前的粗細與色碼正規化。不依賴 React，方便 Vitest 測試。
-import { BRUSH_DEFAULT, BRUSH_MAX, BRUSH_MIN, COLOR_PATTERN, PALETTE } from '@fishing-work/shared/draw-contest'
+// 送出前的粗細與色碼正規化、預設色塊與色階（Epic 22）的色名與標籤。不依賴 React，方便 Vitest 測試。
+import { BRUSH_DEFAULT, BRUSH_MAX, BRUSH_MIN, COLOR_PATTERN, PALETTE, PALETTE_SHADES } from '@fishing-work/shared/draw-contest'
 import type { DrawOp } from './ops'
 
 /** 色相條範圍（度）。360° 與 0° 同色，因此上限取 359 */
@@ -14,6 +14,23 @@ export const HUE_KEYS: SliderKeyConfig = { min: HUE_MIN, max: HUE_MAX, step: 5, 
 
 /** 預設色塊的中文色名（與 PALETTE 索引對應），用於 aria-label 與工具提示 */
 export const PALETTE_NAMES = ['白', '黑', '膚色', '灰', '紅', '橘', '黃', '綠', '藍', '紫'] as const
+
+/**
+ * 色階的中文色名（Epic 22，plan/palette-shades.md 決策 2；與 shared 的 PALETTE_SHADES 同形狀、索引對齊）。
+ * 每組的基本色沿用 PALETTE_NAMES（膚色組的基本色叫「膚色」、其右一格叫「暖膚」）；組名＝PALETTE_NAMES
+ */
+export const PALETTE_SHADE_NAMES: readonly (readonly [string, string, string, string, string])[] = [
+  ['白', '雪白', '米白', '奶油', '淡灰'],
+  ['深灰', '藍黑', '深咖啡', '墨黑', '黑'],
+  ['膚色', '暖膚', '小麥', '古銅', '深褐'],
+  ['淺藍灰', '淺灰', '灰', '中灰', '藍灰'],
+  ['粉紅', '紅', '洋紅', '深紅', '暗紅'],
+  ['淺橘', '杏橘', '橘', '深橘', '咖啡'],
+  ['淡黃', '檸檬黃', '黃', '芥黃', '暗金'],
+  ['淡綠', '草綠', '綠', '深綠', '墨綠'],
+  ['淡藍', '天藍', '藍', '深藍', '海軍藍'],
+  ['淡紫', '紫', '紫羅蘭', '深紫', '暗紫'],
+]
 
 /**
  * 色相條背景：0..360° 每 60° 一個色標的彩虹漸層。
@@ -262,4 +279,31 @@ export function backgroundOp(color: string): Extract<DrawOp, { type: 'background
 export function swatchLabel(color: string, index: number): string {
   const name = PALETTE_NAMES[index]
   return name === undefined ? `顏色 ${color}` : `顏色 ${color}（${name}）`
+}
+
+/** 色階格的工具提示與 aria-label：「顏色 #RRGGBB（色名）」（決策 5；同色塊的格式）。索引不存在回空字串 */
+export function shadeLabel(group: number, index: number): string {
+  const color = PALETTE_SHADES[group]?.[index]
+  const name = PALETTE_SHADE_NAMES[group]?.[index]
+  if (color === undefined) return ''
+  return name === undefined ? `顏色 ${color}` : `顏色 ${color}（${name}）`
+}
+
+/** 色階列（radiogroup）的 aria-label：「{組名}色階」，組名＝基本色的色名（決策 5） */
+export function shadeRowLabel(group: number): string {
+  return `${PALETTE_NAMES[group] ?? ''}色階`
+}
+
+/** 色碼屬於哪一組色階（大小寫皆可）；不屬於任何一組回 -1（決策 4：選取狀態） */
+export function shadeGroupOf(color: string): number {
+  const c = color.toUpperCase()
+  return PALETTE_SHADES.findIndex((shades) => shades.includes(c))
+}
+
+/**
+ * 點色塊或色階選色時寫回 brush 的內容（決策 6，沿用色塊現況）：色碼、反推的 HSV（灰階保留原色相）、切回畫筆。
+ * 顏色面板的把手因此會在對應位置
+ */
+export function pickedBrush(color: string, currentHue: number): { color: string; tool: 'pen' } & Hsv {
+  return { color, ...hexToHsv(color, currentHue), tool: 'pen' }
 }

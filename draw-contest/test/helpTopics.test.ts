@@ -53,6 +53,10 @@ describe('主題資料', () => {
     expect(findHelpTopic('submit')?.paragraphs.join('')).toContain('「{save}」')
   })
 
+  it('作畫主題（Epic 22）：點色塊會展開同色系的深淺色', () => {
+    expect(findHelpTopic('draw')?.paragraphs.join('')).toContain('點色塊會展開同色系的深淺色')
+  })
+
   it('作畫時間由 DRAW_SECONDS 推導', () => {
     expect(findHelpTopic('draw')?.paragraphs.join('')).toContain(`時間 ${formatDuration(DRAW_SECONDS)}`)
     expect(formatDuration(120)).toBe('2 分鐘')

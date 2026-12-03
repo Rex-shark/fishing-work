@@ -12,6 +12,7 @@
 // Epic 17：「排名與總分」最後補一段，說明最近幾場可以回看、只存在這台瀏覽器（plan/contest-history.md 任務表）。
 // Epic 20（像不像比賽；plan/contest-mimic.md 決策 9）：「如何出題」「評分」最後各加一句（附參考圖＝像不像比賽、評分改看與參考圖的相似度）；
 // 「參考圖（選填）」「選擇圖片」讀 features/reference/referenceText（與對話框同一個來源）。
+// Epic 22（色塊色階；plan/palette-shades.md Phase 1）：「作畫」的工具那段加一句「點色塊會展開同色系的深淺色」。
 import {
   CHAT_MAX,
   CHOOSING_SECONDS,
@@ -61,7 +62,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     title: '作畫',
     paragraphs: [
       `題目送出時在線的每個人（包含出題者）都是參賽者，各自在自己的畫布上畫，時間 ${formatDuration()}；別人看不到你正在畫什麼。`,
-      '工具有顏色（色塊，或點最左邊的目前顏色打開顏色面板）、粗細、背景色、橡皮擦、復原與清空畫布；背景色只改你自己的畫布。',
+      '工具有顏色（色塊，或點最左邊的目前顏色打開顏色面板）、粗細、背景色、橡皮擦、復原與清空畫布；點色塊會展開同色系的深淺色，背景色只改你自己的畫布。',
       '回合進行中才加入的人本回合旁觀，下一回合就能參加。',
     ],
   },

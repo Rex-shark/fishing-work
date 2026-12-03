@@ -230,6 +230,7 @@ export interface ServerToClientEvents {
 | `CANVAS_LOGICAL` | `{ width: 1280, height: 720 }` | 邏輯畫布尺寸（16:9） |
 | `BRUSH_MIN` / `BRUSH_MAX` / `BRUSH_DEFAULT` | 1 / 64 / 4 | 粗細範圍（邏輯像素，整數）與預設值。2026-09-24 Rex 目視回饋：固定四段不夠、要能更粗，改為滑桿拖曳（取代原 `BRUSH_SIZES = [2, 4, 8, 16]`） |
 | `PALETTE` | `['#FFFFFF', '#000000', '#FFECEA', '#9E9E9E', '#F44747', '#FF8C00', '#FFD700', '#6A9955', '#569CD6', '#C586C0']` | **預設色塊**（快速選色），索引 0 白色為預設，**所有主題一致**；不再是合法色的白名單。2026-09-24 Rex 目視回饋：顏色要能從色相條任選，server 改為接受任意 `#RRGGBB`。（2026-09-25 曾擬加黑色供白底主題，Rex 定案畫布統一黑底後撤回）（2026-09-28 Rex：加黑色與膚色 `#FFECEA`，10 色，Epic 7；黑筆搭配可換的背景色使用） |
+| `PALETTE_SHADES` | 見 `plan/palette-shades.md` 決策 2 的表（10 組 × 5 色；中文色名 `PALETTE_SHADE_NAMES` 放客戶端 `brush.ts`） | **色階**（Epic 22）：索引與 `PALETTE` 對齊，每組由淺到深 5 色且含該組基本色；點色塊時展開讓玩家再選。資料常數，不是主題 token；不是合法色白名單 |
 | `CANVAS_BACKGROUND` | `'#1E1E1E'` | **畫布預設底色，所有主題與所有玩家一致**；Epic 7 起畫師可在回合中以 `background` op 換底色（同步給所有人），新回合回到此值（畫布內容是共享狀態，底色不同會讓同一筆畫在別人螢幕上看不見）；CSS 由此常數注入，不是主題 token。Rex 2026-09-25：先暫統一黑底、預設白筆 |
 | `COLOR_PATTERN` | `/^#[0-9A-Fa-f]{6}$/` | 合法色碼格式；客戶端送出前一律正規化為大寫 6 位 |
 | `IMAGE_MIMES` | `['image/png', 'image/jpeg', 'image/gif', 'image/webp']` | 可傳的圖片格式（Epic 2） |
@@ -406,6 +407,7 @@ phase ≠ drawing 時所有訊息都是一般聊天。
 - 本地 `ops[]` 達 `MAX_OPS_PER_ROUND` 時停止送 `begin`／`move`／`end` 並提示，`undo`／`clear` 仍可用。
 - 畫師的 `undo` 按鈕送目前歷史最後一筆 stroke 的 id；沒有筆畫時按鈕停用。
 - **粗細**：水平滑桿左右拖曳（或點擊），範圍 `BRUSH_MIN..BRUSH_MAX`，即時顯示數值與預覽圓點；送出的 `size` 取整數。
+- **色塊色階**（Epic 22）：點預設色塊＝立即選該組基本色，並在色塊下方展開「色階列」（`PALETTE_SHADES` 該組 5 色）；點色階選色並關閉；再點同一色塊、Esc、色階列外的 pointerdown 關閉。目前筆色屬於某組任一色階時該組色塊為選取狀態。選色後切回畫筆並反推 HSV 寫回 brush（同色塊現況）。元件 `features/canvas/ShadeRow.tsx`，定位與關閉共用 `useFloatingPanel`；aria 與鍵盤見 `plan/palette-shades.md` 決策 5。
 - **顏色**：10 個預設色塊（`PALETTE`，含黑與膚色）＋**顏色面板**（Epic 11，取代原本工具列上的 96px 色相條）：點工具列最左的「目前顏色」按鈕開啟，內有飽和度／明度方塊與色相條（HSV：`hue` 0–359、`sat`／`val` 0–100；面板拖曳與鍵盤只產生整數，顯示時四捨五入），每次變動立即轉成 `#RRGGBB` 大寫套到畫筆並切回畫筆；點預設色塊時 `color` 逐字＝色塊色，HSV 由 `hexToHsv` 反推、**不取整**（取整會差 1–2/255，色塊的選取外框會消失；灰階保留原色相）。Esc、點面板外、再點按鈕、視窗縮放時關閉。
 
 ---
@@ -558,6 +560,7 @@ test/                         # Vitest：room、room.round、scoring、network�
 
 | 日期 | 變更 | 原因 |
 |------|------|------|
+| 2026-12-03 | **Epic 22 色塊色階**：§4 新常數 `PALETTE_SHADES`（10 組 × 5 色；色名 `PALETTE_SHADE_NAMES` 在客戶端 `brush.ts`）；§6 點色塊選基本色並展開色階列；契約不變 | Rex 2026-12-03：預設顏色太少，點色塊要有下拉出現 3～5 個同色系深淺（`plan/palette-shades.md`） |
 | 2026-11-10 | **Epic 21 強化**：§4 常數 `MAX_STROKES_PER_ROUND`／`SPOILER_COOLDOWN_MS`／`JOIN_MIN_INTERVAL_MS`；新增 §9.1（不可見字元規則、重複 join 節流、客戶端自動重加入不清憑證、筆畫上限、洩題冷卻、`PORT` 讀取）；契約 `events.ts` 不變 | 全專案 code review（2026-11-10）高 6 項＋中 2 項，Rex「好開工」（`plan/hardening.md`） |
 | 2026-10-14 | §3 開發拓樸：`draw-contest`／`song-guess` 的 vite.config 補 `server.allowedHosts: ['.trycloudflare.com', '.local']`（與 draw-guess 一致；Vite 偵測設定檔改動會自動重啟，不需重開 dev） | Rex 2026-10-14 以 `npm run dev` ＋ tunnel 開 `/song-guess/` 回「Blocked request. This host is not allowed」：:80 proxy 保留原 Host，被 :7182 的 Vite 擋下；海圖補齊 |
 | 2026-10-12 | §3 開發拓樸內部埠再改：server **7180**、draw-contest Vite **7181**、song-guess Vite **7182**（原 5173／5174／5175）；80 仍是入口 | Rex 2026-10-12：5173 系列是 Vite 預設埠，`ai-chatroom` 等其他專案會搶（實測 5174 被占）；3000／3001 Rex 固定他用 |
