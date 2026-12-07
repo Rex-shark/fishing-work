@@ -27,8 +27,8 @@ other/skills/install.sh /Users/liuyoucheng/IdeaProjects/pi-agent/.pi/skills
 
 | 專案 | 位置 | 最後安裝 |
 |---|---|---|
-| pi-agent（pi ＋ 本機 Ollama 模型 ＋ Playwright MCP） | `/Users/liuyoucheng/IdeaProjects/pi-agent/.pi/skills/` | 2026-10-26 |
-| ollama-agent（Claude Code） | `/Users/liuyoucheng/Desktop/ollama-agent/.claude/skills/` | 2026-10-26 |
+| pi-agent（pi ＋ 本機 Ollama 模型 ＋ Playwright MCP） | `/Users/liuyoucheng/IdeaProjects/pi-agent/.pi/skills/` | 2026-11-23 |
+| ollama-agent（Claude Code） | `/Users/liuyoucheng/Desktop/ollama-agent/.claude/skills/` | 2026-11-23 |
 
 ## 不安裝，直接派工
 

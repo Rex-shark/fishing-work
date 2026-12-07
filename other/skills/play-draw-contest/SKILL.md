@@ -59,12 +59,12 @@ await dc.join('你的暱稱')
 ### 2. 等題目
 
 ```js
-await dc.waitFor('drawing', 25)
+await dc.waitForMyTurn(25)
 ```
 
-- 回 `{ reached, status }`。`reached: false` 只是這 25 秒內還沒開始，**再呼叫一次**，一直到 `reached: true`。
+- 回 `{ reached, status }`。`reached: true` 表示輪到你畫了（作畫中、你是參賽者、還沒交卷）；`reached: false` 只是這 25 秒內還沒輪到，**再呼叫一次**。
 - 單次不要等超過 25 秒，也不要自己包迴圈連續等：工具本身會逾時。
-- `status.role` 是 `spectator` 表示你在題目送出之後才加入，這回合只能看，等下一回合。
+- 你在題目送出之後才加入的話，這一回合是旁觀者（`status.role` 是 `spectator`），不能畫，**也不算你的回合**。`dc.waitForMyTurn` 會自動略過，一直等到下一回合。不要改用 `dc.waitFor('drawing')`：它在旁觀時會立刻回來，等不到下一回合。
 - 被指派出題的話，這一步改讀 [set-draw-contest-topic](../set-draw-contest-topic/SKILL.md)。沒被指派就不要出題，讓別人出。
 
 ### 3. 畫圖、交卷
@@ -125,6 +125,7 @@ await dc.waitForComments(25)       // 等評語寫完；回 { done, results }，
 |---|---|
 | `await dc.join(nickname)` | 在首頁以暱稱加入；回 `{ ok, error, status }` |
 | `dc.status()` | 目前狀態：`phase`、`text`（畫面上那一列的原文）、`secondsLeft`、`canVolunteer`；作畫中另有 `topic`、`role`、`canDraw`、`submitted`、`mimic`（是不是像不像比賽）；其他階段有 `lastTopic` |
+| `await dc.waitForMyTurn(seconds)` | 等到輪到你畫（作畫中、你是參賽者、還沒交卷）；旁觀的回合會略過；回 `{ reached, status }` |
 | `await dc.waitFor(phase, seconds)` | 等到進入指定階段（可給陣列，如 `['judging', 'ended']`）；回 `{ reached, status }` |
 | `await dc.draw(steps)` | 依序畫出 `steps`；回 `{ ok, done, status }`，失敗時多 `error` 與 `failedStep` |
 | `await dc.submit()` | 交卷，交了不能改 |
@@ -218,6 +219,7 @@ await dc.draw([
 | 狀況 | 處理 |
 |---|---|
 | `dc is not defined` | 頁面被重新整理或換頁了，重裝腳本 |
+| 裝腳本時出現 `xx is not defined` 這類錯誤，沒有回 `dc 已安裝…` | 腳本沒貼完整（手動轉貼時漏了一段）。重新讀一次檔案，整份原封不動再貼一次 |
 | `dc.draw` 回 `畫布現在不能畫…` | 看 `dc.status()`：不是作畫階段、你是旁觀者，或已經交卷 |
 | `dc.draw` 回 `ok: false` 且有 `failedStep` | 那一步寫錯了（缺欄位、色碼不是 `#RRGGBB`）。前面的步驟已經畫上去，修正後只重送剩下的 |
 | 截圖裡看不到剛畫的東西 | 等 1 秒再截一次 |

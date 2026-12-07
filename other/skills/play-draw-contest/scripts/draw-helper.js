@@ -432,6 +432,18 @@
     return { reached, status: status() }
   }
 
+  /**
+   * 等到輪到自己畫（作畫中、自己是參賽者、還沒交卷）才回傳；最多等 seconds 秒（預設 25）。回 { reached, status }。
+   * 跟 waitFor('drawing') 的差別：回合進行中才加入的人是旁觀者，phase 雖然是 drawing 卻不能畫，這裡會繼續等下一回合
+   */
+  async function waitForMyTurn(seconds = 25) {
+    const reached = await waitUntil(() => {
+      const s = status()
+      return s.phase === 'drawing' && s.canDraw === true
+    }, seconds)
+    return { reached, status: status() }
+  }
+
   /** 依序執行作畫步驟；任何一步失敗就停下並回報是哪一步。題目剛送出、畫布還沒出現時會先等一下（最多 5 秒） */
   async function draw(steps) {
     if (!Array.isArray(steps)) return { ok: false, error: 'steps 要是陣列', status: status() }
@@ -568,6 +580,6 @@
     return { done, results: results() }
   }
 
-  window.dc = { join, say, volunteer, setTopic, cancelTopic, suggestTopics, draw, submit, status, waitFor, waitForComments, results, chat, topics, W, H, PALETTE }
+  window.dc = { join, say, volunteer, setTopic, cancelTopic, suggestTopics, draw, submit, status, waitFor, waitForMyTurn, waitForComments, results, chat, topics, W, H, PALETTE }
   return `dc 已安裝（畫布 ${W}×${H}）：${JSON.stringify(status())}`
 })()
