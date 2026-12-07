@@ -9,3 +9,8 @@ dist
 
 # Docker compose 本機設定（PUBLIC_URL、HOST_PORT）
 .env
+
+# Claude Code 設定與指引（各人本機，不進版控；Rex 2026-12-07）
+.claude/
+CLAUDE.md
+CLAUDE.local.md
